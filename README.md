@@ -1,13 +1,14 @@
 # 🚧 API Gateway + Lambda Example (Testing/POC Only)
 
 > **⚠️ Warning:**  
-> This Terraform and JavaScript code is **not intended for production**. It lacks best practices for deploying API Gateway and Lambda functions. Use for **testing and experimentation only**.
+> This Terraform and JavaScript code is **not intended for production**. It lacks best practices for deploying API Gateway and Lambda functions. Use for **testing and experimentation only**. 
 
 ---
 
 ## 🛠 Requirements
 
 -Opentofu/Terraform (use tofu if you are using the ffpoc helper script)
+  - Create a terraform.tfvars with the content of your name_suffix or supply it via CLI: name_suffix = "foo"
 - An AWS account configured with permissions to provision:
   - DynamoDB tables  
   - Lambda functions  
