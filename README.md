@@ -7,13 +7,16 @@
 
 ## 🛠 Requirements
 
--Opentofu/Terraform
+-Opentofu/Terraform (use tofu if you are using the ffpoc helper script)
 - An AWS account configured with permissions to provision:
   - DynamoDB tables  
   - Lambda functions  
   - API Gateway resources  
 - [Node.js](https://nodejs.org/) with `npm` (optional but recommended)
 - A Gremlin config file (`config.yaml`)
+
+-Perl 5 (optional)
+  - Only required for ffpoc helper script (tested against 5.38)
 
 ---
 
@@ -31,9 +34,9 @@
 
 2. **Place your Gremlin config**
 
-   Download your `config.yaml` (as outlined [here](https://www.gremlin.com/docs/getting-started-authentication#/client-configuration-file) and place it in the project root directory.
+   Write your `config.yaml` (you can use the agent config.yaml to get your keys, there is an example config in this repo with additional failure flags considerations) and place it in the project root directory.
 
-   You may wish to add labelsto your config.yaml for more granular experiment targeting:
+   You may wish to add labels to your config.yaml for more granular experiment targeting:
    ```bash
    ## Failure Flags Service Labels - Add labels to identify unique deployments.
 labels:
@@ -45,7 +48,7 @@ labels:
 
 ## 📦 Prepare Lambda Bundle
 
-Before first use and anytime code changes:
+Before first use and anytime code changes (or run 'ffpoc -b'):
 
 ```bash
 zip -r function.zip index.js node_modules config.yaml package.json package-lock.json
@@ -109,6 +112,7 @@ Replace `<your-api-id>` and `<message-id>` with actual values.
 
 I've included a helper script to simplify manually POSTing messages and receiving payloads.
 It expects the 'tofu' binary to be present to set the $APIGW_INVOKE_URL. You can modify this to terraform instead if that's what you're using (I use an alias).
+You can simply run `perl ffpoc -g` or equivalent and not need to mess with your $PATH
 
 Use the following to POST a message to be written to DynamoDB:
 ```bash
@@ -118,4 +122,9 @@ ffpoc -p "Hello World"
 This will set the $APIGW_INVOKE_URL for the script, and write the response to the same repo in ffpoc-cache.json for subsequent GET requests via:
 ```bash
 ffpoc -g
+```
+
+You can redeploy your files with this shortcut, which rezips everything to be deployed as a lambda function:
+```bash
+ffpoc -b
 ```
