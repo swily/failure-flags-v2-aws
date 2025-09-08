@@ -8,10 +8,11 @@ sub set_apigw_invoke_url {
     my $url = `tofu output -raw invoke_url`;
     my $exit_code = $? >> 8;
     chomp $url;
-
-    die "setting apigw environment vairable failed (exit=$exit_code)\n"
-        if $exit_code != 0 || $url eq '';
-
+    # Check for known error messages in output
+    if ($url =~ /no outputs found|error|failed/i || $url eq '') {
+        die "setting apigw environment variable failed. Did you already run 'tofu apply'?: '$url' (exit=$exit_code)\n";
+    }
+    dbug("Setting APIGW_INVOKE_URL to: $url");
     $ENV{APIGW_INVOKE_URL} = $url;
     return $url;
 }
@@ -76,6 +77,12 @@ elsif ($command =~ /^(g|\-g)$/) {
         die "No id found in cache file" unless $cache->{id};
         $ARGV[1] = $cache->{id};
         dbug("using cached id: $ARGV[1]");
+        my $url = $ENV{APIGW_INVOKE_URL} . "/message";
+        my $response = HTTP::Tiny->new->get("$url?id=$ARGV[1]");
+        dbug("Response: " . encode_json($response) . "\n");
+        my $data = eval { decode_json($response->{content}) };
+        die "Failed to parse JSON response: $@" if $@;
+        print("Message property: " . ($data->{message} // '[not found]') . "\n");
     }
 }
 
