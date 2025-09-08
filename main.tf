@@ -4,8 +4,13 @@ provider "aws" {
 
 data "aws_region" "current" {}
 
+variable "name_suffix" {
+  description = "Suffix for resource names. Required in order to avoid duplication errors."
+  type        = string
+}
+
 resource "aws_iam_role" "lambda_exec" {
-  name = "lambda_exec_role_ff_v2"
+  name = "lambda_exec_role_ff_v2_${var.name_suffix}"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17",
@@ -20,7 +25,7 @@ resource "aws_iam_role" "lambda_exec" {
 }
 
 resource "aws_iam_policy" "dynamo_policy" {
-  name = "lambda-dynamo-access-ff-v2"
+  name = "lambda-dynamo-access-ff-v2-${var.name_suffix}"
   policy = jsonencode({
     Version = "2012-10-17",
     Statement = [
@@ -50,7 +55,7 @@ resource "aws_iam_role_policy_attachment" "lambda_basic_exec" {
 }
 
 resource "aws_lambda_function" "ff_lambda_function" {
-  function_name = "ff-v2-lambda-function"
+  function_name = "ff-v2-lambda-function-${var.name_suffix}"
   role          = aws_iam_role.lambda_exec.arn
   handler       = "index.handler"
   runtime       = "nodejs18.x"
@@ -79,12 +84,12 @@ resource "aws_lambda_function" "ff_lambda_function" {
 }
 
 resource "aws_api_gateway_rest_api" "ff_rest_api_gateway" {
-  name        = "ff-v2-rest-api-gateway"
+  name        = "ff-v2-rest-api-gateway-${var.name_suffix}"
   description = "Example API Gateway for Failure Flags"
 }
 
 resource "aws_dynamodb_table" "ff_table" {
-  name         = "ff-v2-table"
+  name         = "ff-v2-table-${var.name_suffix}"
   # reads are .125 per million read request (4kb) units; writes (1kb) are .625 per million
   # https://aws.amazon.com/dynamodb/pricing/on-demand/
   billing_mode = "PAY_PER_REQUEST"
