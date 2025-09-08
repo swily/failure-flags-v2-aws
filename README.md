@@ -22,11 +22,12 @@
 
 ## 📦 Setup
 
-1. **Install dependencies**
+1. **Install dependencies and initialize Terraform**
 
    From the project root:
 
    ```bash
+   terraform init
    npm install
    ```
 
