@@ -1,0 +1,89 @@
+#!/usr/bin/env perl
+use strict;
+use warnings;
+use HTTP::Tiny;
+use JSON::PP qw(encode_json decode_json);
+
+sub set_apigw_invoke_url {
+    my $url = `tofu output -raw invoke_url`;
+    my $exit_code = $? >> 8;
+    chomp $url;
+
+    die "setting apigw environment vairable failed (exit=$exit_code)\n"
+        if $exit_code != 0 || $url eq '';
+
+    $ENV{APIGW_INVOKE_URL} = $url;
+    return $url;
+}
+
+sub dbug {
+    print "DEBUG: " . join('', @_) . "\n"; 
+}
+
+
+
+sub init {
+    set_apigw_invoke_url();
+}
+
+init();
+
+my $command = $ARGV[0]
+    or die "provide an argument: TODO";
+
+# -p for put. Add a 'message' to send to the DB.
+# ffpoc -p "bingus enchilada"
+if ($command =~ /^(p|\-p)$/) {
+    my $message = $ARGV[1]
+        or die "provide a message to write";
+    dbug("writing message to DynamoDB: $message");
+
+    my $url = $ENV{APIGW_INVOKE_URL} . "/message";
+    dbug("POST $url");
+    my $response = HTTP::Tiny->new->post($url, {
+        headers => { 'Content-Type' => 'application/json' },
+        content => encode_json({ message => $message }),
+    });
+    dbug("Response: " . encode_json($response) . "\n");
+
+    if ($response->{success}) {
+    my $data = eval { decode_json($response->{content}) };
+    die "Failed to parse JSON response: $@" if $@;
+    if ($data && $data->{id}) {
+        # Save to a file for later use
+        open my $fh, '>', 'ffpoc-cache.json' or die $!;
+        print $fh encode_json({ id => $data->{id}, status => $data->{status}, processingTime => $data->{processingTime}, url => $url });
+        close $fh;
+        dbug("Saved id, status, url, and processing time to ffpoc-cache.json for later use.");
+    }
+}
+
+}
+
+# -g for get. Retrieve and display the last message added via ffpoc-cache.json. Alternatively, provide an ID.
+# ffpoc -g "83fdedd0-105a-4fd2-9b45-40c6deb5bbfe"
+elsif ($command =~ /^(g|\-g)$/) {
+    if ($ARGV[1]) {
+        dbug("using provided id: $ARGV[1]");
+    } else {
+        # read from ffpoc-cache.json
+        open my $fh, '<', 'ffpoc-cache.json' or die "Can't open cache file: $!";
+        local $/; # Disables the line input separator for JSON (which isn't line oriented)
+        my $ffpoc_cache_fh = <$fh>;
+        close $fh;
+
+        my $cache = decode_json($ffpoc_cache_fh);
+        die "No id found in cache file" unless $cache->{id};
+        $ARGV[1] = $cache->{id};
+        dbug("using cached id: $ARGV[1]");
+    }
+}
+
+# -b for build. Builds the package after a code change.
+elsif ($command =~ /^(b|\-b)$/) {
+    dbug("Rebuildling deployment package");
+    system("zip -r function.zip index.js node_modules config.yaml package.json package-lock.json");
+    my $exit_code = $? >> 8;
+    die "Build failed (exit=$exit_code)\n" if $exit_code != 0;
+    dbug("Build succeeded");
+}

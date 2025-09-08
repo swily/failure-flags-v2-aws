@@ -1,0 +1,82 @@
+##
+## The Gremlin Configuration File
+##
+## Populating the values below is the preferred way to configure Gremlin installations directly on the host.
+## This file is read by both `gremlin` and `gremlind` processes without having to export shell environment variables.
+##
+## More info at https://www.gremlin.com/docs/infrastructure-layer/advanced-configuration/
+##
+## Uncomment and edit the lines below to pass them to Gremlin.
+## NOTE: a restart of `gremlind` is necessary to pick up changes
+##
+
+## Enable debug output
+debug: true
+
+## Enable network tracing
+trace: true
+
+lambda_proxy_enabled : true
+lambda_proxy_port: :5033
+# This is required when  making outbound calls
+dependency_proxy_enabled : true
+dependency_proxy_port: localhost:5034
+
+
+## Failure Flags Service Labels - Add labels to identify unique deployments.
+labels:
+    env: test
+    project: failure-flags-v2-lambda-poc
+
+## Gremlin Team Id; you can find this value at https://app.gremlin.com/settings/teams
+## (can also be set with GREMLIN_TEAM_ID environment variable)
+team_id: 8aaaaa-5555-4c4c4-bbbb-012345687
+
+# The service name identifies your service in the Grmelin UI and is used for organizing Failure Flags.
+# Let the sidecar detect the service name unless you explicitly need to set it.
+# service_name: failure-flags-v2-poc
+
+
+## Gremlin Team Certificate, should not be set when using `team_secret`.
+## Paste certificate content here or a paths to the file (prefixed with `file://`)
+## (can also set with GREMLIN_TEAM_CERTIFICATE_OR_FILE environment variable)
+## The below is a dummy certificate for illustration purposes only
+team_certificate: | 
+-----BEGIN CERTIFICATE-----
+MIIDdzCCAl+gAwIBAgIJAOJxPLACEHOLDERk+MA0GCSqGSIb3DQEBCwUAMFIxCzAJ
+BgNVBAYTAlVTMQswCQYDVQQIDAJDQTESMBAGA1UEBwwJUGxhY2Vob2xkZXIxFjAU
+BgNVBAoMDVBsYWNlaG9sZGVyIEluYzAeFw0yNTA5MDcwMDAwMDBaFw0yNjA5MDcw
+MDAwMDBaMFIxCzAJBgNVBAYTAlVTMQswCQYDVQQIDAJDQTESMBAGA1UEBwwJUGxh
+Y2Vob2xkZXIxFjAUBgNVBAoMDVBsYWNlaG9sZGVyIEluYzCCASIwDQYJKoZIhvcN
+AQEBBQADggEPADCCAQoCggEBAKPLACEHOLDERw6R7khvWZoP3gUzFjkDCOZG1j3n
+dummyvaluesonlydontuseinproductionZZl8/0z0O77FihQ4KuG3vNJeazMv7++
+i8d8xHRWjR0wAwIDAQABo1AwTjAdBgNVHQ4EFgQUzPLACEHOLDER2fWxEehT2u3m
+UlhWT8uIwHwYDVR0jBBgwFoAUzPLACEHOLDER2fWxEehT2u3mUlhWT8uIwDAYDVR0
+TBAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAmPLACEHOLDER
+-----END CERTIFICATE-----
+
+
+## Gremlin Team Certificate, should not be set when using `team_secret`.
+## Paste certificate content here or a paths to the file (prefixed with `file://`)
+## (can also set with GREMLIN_TEAM_PRIVATE_KEY_OR_FILE environment variable)
+## Below is a dummy key for illustration purposes only
+team_private_key: | 
+-----BEGIN PRIVATE KEY-----
+MIIEvQIBADANBgkqhkiG9PLACEHOLDERQEI...
+-----END PRIVATE KEY-----
+ 
+
+## HTTPS Proxy, set this when routing outbound Gremlin HTTPS traffic through a proxy
+## (can also set with HTTPS_PROXY or https_proxy environment variables)
+#https_proxy: https://localhost:3128
+
+## ssl_cert can be set to the raw certificate of your CA via the secrets manager of your choice.
+## This is required when your proxy uses a self-signed certificate OR you are using Private Edition
+## ssl_cert: |
+## -----BEGIN CERTIFICATE-----
+## -----END CERTIFICATE-----
+
+## Private edition also requires the Private Edition API endpoint URL be set for failure flags, INCLUDING ff suffix
+## Note that the config items for the cert AND endpoint are different than for the agent
+## api_endpoint_url: https://your-pe-url.com/v1/ff
+

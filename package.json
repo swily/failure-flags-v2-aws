@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.825.0",
+    "@gremlin/failure-flags": "^1.0.2",
+    "uuid": "^11.1.0"
+  }
+}
