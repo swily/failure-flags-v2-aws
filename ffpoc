@@ -3,6 +3,7 @@ use strict;
 use warnings;
 use HTTP::Tiny;
 use JSON::PP qw(encode_json decode_json);
+use Term::ANSIColor;
 
 sub set_apigw_invoke_url {
     my $url = `tofu output -raw invoke_url`;
@@ -10,7 +11,7 @@ sub set_apigw_invoke_url {
     chomp $url;
     # Check for known error messages in output
     if ($url =~ /no outputs found|error|failed/i || $url eq '') {
-        die "setting apigw environment variable failed. Did you already run 'tofu apply'?: '$url' (exit=$exit_code)\n";
+        die "setting apigw environment variable" . color('red') . " failed." . color('reset') . "Did you already run 'tofu apply'?: '$url' (exit=$exit_code)\n";
     }
     dbug("Setting APIGW_INVOKE_URL to: $url");
     $ENV{APIGW_INVOKE_URL} = $url;
@@ -74,7 +75,7 @@ elsif ($command =~ /^(g|\-g)$/) {
         close $fh;
 
         my $cache = decode_json($ffpoc_cache_fh);
-        die "No id found in cache file" unless $cache->{id};
+        die color('red') . "No id found in cache file" . color('reset') unless $cache->{id};
         $ARGV[1] = $cache->{id};
         dbug("using cached id: $ARGV[1]");
         my $url = $ENV{APIGW_INVOKE_URL} . "/message";
@@ -82,7 +83,7 @@ elsif ($command =~ /^(g|\-g)$/) {
         dbug("Response: " . encode_json($response) . "\n");
         my $data = eval { decode_json($response->{content}) };
         die "Failed to parse JSON response: $@" if $@;
-        print("Message property: " . ($data->{message} // '[not found]') . "\n");
+        print("Message: " . color('green') . ($data->{message} // '[not found]') . color('reset') . "\n");
     }
 }
 
