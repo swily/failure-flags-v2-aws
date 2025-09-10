@@ -4,7 +4,7 @@ const {
   GetItemCommand,
 } = require("@aws-sdk/client-dynamodb");
 const { v4: uuidv4 } = require("uuid");
-const gremlin = require(`@gremlin/failure-flags`);
+//const gremlin = require(`@gremlin/failure-flags`);
 
 const client = new DynamoDBClient({});
 
@@ -42,15 +42,15 @@ exports.handler = async (event) => {
         },
       };
 
-      await gremlin.invokeFailureFlag({
-        // prefix with 'dependency' to create Gremlin dependencies: https://www.gremlin.com/docs/reliability-management-services#/adding-failure-flags-dependencies
-        // ^ No longer necessary with v2 as dependencies are automatically detected by the sidecar
-        name: "dynamodb-put-item-ff-v2",
-        labels: {
-          method: event.httpMethod,
-          path: event.path,
-        },
-      });
+      // await gremlin.invokeFailureFlag({
+      //   // prefix with 'dependency' to create Gremlin dependencies: https://www.gremlin.com/docs/reliability-management-services#/adding-failure-flags-dependencies
+      //   // ^ No longer necessary with v2 as dependencies are automatically detected by the sidecar
+      //   name: "dynamodb-put-item-ff-v2",
+      //   labels: {
+      //     method: event.httpMethod,
+      //     path: event.path,
+      //   },
+      // });
       await client.send(new PutItemCommand(putParams));
       return {
         statusCode: 200,
@@ -63,13 +63,13 @@ exports.handler = async (event) => {
       };
     } else if (event.httpMethod === "GET") {
 
-      await gremlin.invokeFailureFlag({
-        name: "dynamodb-get-item-ff-v2",
-        labels: {
-          method: event.httpMethod,
-          path: event.path,
-        },
-      });
+      // await gremlin.invokeFailureFlag({
+      //   name: "dynamodb-get-item-ff-v2",
+      //   labels: {
+      //     method: event.httpMethod,
+      //     path: event.path,
+      //   },
+      // });
       const id = event.queryStringParameters?.id;
 
       if (!id) {
