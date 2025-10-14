@@ -1,0 +1,73 @@
+Gremlin Failure Flags Lambda SDK Mode - Next Steps
+
+1) Baseline Lambda (no Gremlin)
+- Goal: Prove the function initializes and logs.
+- Actions:
+  - Increase Lambda timeout to 10–15s (not 3s).
+  - Minimal handler returns 200 with static JSON.
+  - Ensure role has AWSLambdaBasicExecutionRole.
+  - Invoke via API Gateway; confirm CloudWatch log group for the function exists and contains entries.
+- If no logs:
+  - Verify function name/region used when tailing logs.
+  - Verify API Gateway integration + Lambda permission.
+  - If in VPC, temporarily remove from VPC or ensure NAT for internet egress.
+
+2) Add DynamoDB back
+- Keep 10–15s timeout.
+- Add PutItem/GetItem back to confirm core logic works.
+- Verify logs show successful operations.
+
+3) Add Gremlin Lambda Extension (no proxy wrapper)
+- Add Gremlin layer ARN.
+- Set env vars:
+  - FAILURE_FLAGS_ENABLED=1
+  - GREMLIN_LAMBDA_ENABLED=1 (starts Extension HTTP server on 5032)
+  - Credentials via env (preferred for Lambda):
+    GREMLIN_TEAM_ID
+    GREMLIN_TEAM_CERTIFICATE
+    GREMLIN_TEAM_PRIVATE_KEY
+- Confirm function still initializes and logs.
+- Note: If Lambda is in a VPC, ensure NAT GW for outbound internet or Extension init may hang.
+
+4) Add SDK (boolean branch smoke test)
+- Require @gremlin/failure-flags.
+- Use a minimal boolean check:
+  if (await gremlin.invokeFailureFlag({ name: 'smoke' })) { return { statusCode: 500, body: 'ff-on' }; }
+- Create/run "smoke" experiment (rate=1.0, no effects) to validate Extension <-> SDK path.
+- Verify logs show the branch taken.
+
+5) Add custom HTTP response (data effect)
+- Implement custom behavior (avoid exceptions):
+  const customBehavior = async (experiments, dataPrototype) => {
+    await gremlin.effect.latency(experiments);
+    return gremlin.effect.data(experiments, dataPrototype);
+  };
+- Use dataPrototype pattern around your response object.
+- Example experiment effect:
+  {
+    "effect": {
+      "data": {
+        "statusCode": 503,
+        "headers": { "Content-Type": "application/json", "Retry-After": "30" },
+        "body": "{\"error\": \"Service unavailable\"}"
+      }
+    }
+  }
+- Expect 503 + headers + body from the Lambda when the experiment is running.
+
+6) If SDK mode still fails
+- Try a second known-good Gremlin team to isolate team-level backend issues.
+- Stay out of VPC or provide NAT egress.
+- Keep timeout >= 10s during cold starts.
+
+7) Alternative (works today)
+- Use boolean flag pattern to manually return custom responses:
+  if (await gremlin.invokeFailureFlag({ name: 'custom-response' })) {
+    return { statusCode: 503, headers: { 'Retry-After': '30' }, body: JSON.stringify({ error: 'Custom error' }) };
+  }
+- This provides full control over response without relying on dataPrototype.
+
+Artifacts/References
+- SDK fetches experiments via localhost:5032 (src/fetch.js); requires GREMLIN_LAMBDA_ENABLED=1 layer running.
+- Default behavior throws exceptions before applying data (src/fault.js); use customBehavior to avoid exceptions.
+- Ensure CloudWatch logs exist before adding Extension/SDK.
