@@ -188,23 +188,7 @@ resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
-# Add Parameter Store access to execution role
-resource "aws_iam_role_policy" "ecs_task_execution_ssm" {
-  name = "ssm-access"
-  role = aws_iam_role.ecs_task_execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = [
-        "ssm:GetParameter",
-        "ssm:GetParameters"
-      ]
-      Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/gremlin/failure-flags-config"
-    }]
-  })
-}
+# Parameter Store access no longer needed - using environment variables
 
 # IAM Role for ECS Task
 resource "aws_iam_role" "ecs_task" {
@@ -245,23 +229,7 @@ resource "aws_iam_role_policy" "ecs_task_dynamodb" {
   })
 }
 
-# Add Parameter Store access to task role (for sidecar)
-resource "aws_iam_role_policy" "ecs_task_ssm" {
-  name = "ssm-access"
-  role = aws_iam_role.ecs_task.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = [
-        "ssm:GetParameter",
-        "ssm:GetParameters"
-      ]
-      Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/gremlin/failure-flags-config"
-    }]
-  })
-}
+# Parameter Store access no longer needed - using environment variables
 
 # ECS Task Definition
 resource "aws_ecs_task_definition" "app" {
@@ -348,8 +316,44 @@ resource "aws_ecs_task_definition" "app" {
           value = "true"
         },
         {
-          name  = "GREMLIN_CONFIG_ARN"
-          value = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/gremlin/failure-flags-config"
+          name  = "GREMLIN_TEAM_ID"
+          value = "438c58ec-03db-47ac-8c58-ec03db67ac42"
+        },
+        {
+          name  = "GREMLIN_TEAM_CERTIFICATE"
+          value = "-----BEGIN CERTIFICATE-----\nMIIB7TCCAZSgAwIBAgIBATAKBggqhkjOPQQDAjBxMSMwIQYDVQQDDBpHcmVtbGlu\nIENsaWVudCBDZXJ0aWZpY2F0ZTElMCMGA1UECwwcR3JlbWxpbiBTb2x1dGlvbnMg\nQXJjaGl0ZWN0czEjMCEGA1UECgwaRmlnQ2xvcHNFbnRlcnByaXNlcyAtIFNlYW4w\nHhcNMjUwMzMxMTgyOTE1WhcNMjYwMzMxMTgyOTE1WjBxMSMwIQYDVQQDDBpHcmVt\nbGluIENsaWVudCBDZXJ0aWZpY2F0ZTElMCMGA1UECwwcR3JlbWxpbiBTb2x1dGlv\nbnMgQXJjaGl0ZWN0czEjMCEGA1UECgwaRmlnQ2xvcHNFbnRlcnByaXNlcyAtIFNl\nYW4wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQTk7S9HRgXCQcTnhLlHeyJG+Jt\nIoDTnSd92Gz9vVsx5+Zh+Tl6Qni0ct6g84reuEzv9tYNws82onpvdyJd41KAox0w\nGzAJBgNVHRMEAjAAMA4GA1UdDwEB/wQEAwIHgDAKBggqhkjOPQQDAgNHADBEAiAi\niG3gU+gmihrNfIMVsdV41CxhgD0Bca9VP3qUbcKcSQIgIfAoUIYc/UXIVwrifz0m\nuPUaQ08zctqzMZlFCNsHJ6I=\n-----END CERTIFICATE-----"
+        },
+        {
+          name  = "GREMLIN_TEAM_PRIVATE_KEY"
+          value = "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIGs2Vo2eIIZXpdgju5lV9FyoHa7b6Wzf4gO1hfwCGkzBoAoGCCqGSM49\nAwEHoUQDQgAEE5O0vR0YFwkHE54S5R3siRvibSKA050nfdhs/b1bMefmYfk5ekJ4\ntHLeoPOK3rhM7/bWDcLPNqJ6b3ciXeNSgA==\n-----END EC PRIVATE KEY-----"
+        },
+        {
+          name  = "GREMLIN_DEPENDENCY_PROXY_ENABLED"
+          value = "true"
+        },
+        {
+          name  = "GREMLIN_DEPENDENCY_PROXY_PORT"
+          value = "localhost:5034"
+        },
+        {
+          name  = "GREMLIN_INGRESS_PROXY_ENABLED"
+          value = "true"
+        },
+        {
+          name  = "GREMLIN_INGRESS_PROXY_PORT"
+          value = ":5035"
+        },
+        {
+          name  = "GREMLIN_INGRESS_PROXIED_ENDPOINT"
+          value = "http://localhost:9080"
+        },
+        {
+          name  = "GREMLIN_DEBUG"
+          value = "true"
+        },
+        {
+          name  = "GREMLIN_TRACE"
+          value = "true"
         }
       ]
 
@@ -484,11 +488,6 @@ output "app_log_group" {
 output "sidecar_log_group" {
   description = "CloudWatch log group for Gremlin sidecar"
   value       = aws_cloudwatch_log_group.sidecar.name
-}
-
-output "config_parameter_arn" {
-  description = "ARN of the Parameter Store config"
-  value       = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/gremlin/failure-flags-config"
 }
 
 output "dynamodb_table_name" {
