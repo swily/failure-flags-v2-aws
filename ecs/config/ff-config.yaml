@@ -26,7 +26,7 @@ team_private_key: |
 dependency_proxy_enabled: true
 dependency_proxy_port: localhost:5034
 
-ingress_proxy_enabled: true
+ingress_proxy_enabled: false
 ingress_proxy_port: :5035
 ingress_proxied_endpoint: http://localhost:9080
 

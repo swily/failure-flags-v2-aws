@@ -9,7 +9,7 @@ variable "aws_region" {
 
 variable "environment" {
   description = "Environment name"
-  default     = "poc"
+  default     = "dependency-only"
 }
 
 data "aws_caller_identity" "current" {}
@@ -77,15 +77,7 @@ resource "aws_security_group" "ecs_tasks" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "Ingress proxy port from NLB"
-    from_port   = 5035
-    to_port     = 5035
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Application port (for health checks)"
+    description = "Application port from NLB and health checks"
     from_port   = 9080
     to_port     = 9080
     protocol    = "tcp"
@@ -188,7 +180,46 @@ resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
-# Parameter Store access no longer needed - using environment variables
+# IAM Policy for Parameter Store access
+resource "aws_iam_policy" "ssm_parameter_access" {
+  name        = "ff-ecs-ssm-parameter-access-${var.environment}"
+  description = "Allow ECS tasks to read Gremlin config from Parameter Store"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ReadGremlinConfig"
+        Effect = "Allow"
+        Action = [
+          "ssm:GetParameter",
+          "ssm:GetParameters"
+        ]
+        Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/gremlin/failure-flags-config"
+      },
+      {
+        Sid    = "DecryptParameter"
+        Effect = "Allow"
+        Action = ["kms:Decrypt"]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "ssm.${var.aws_region}.amazonaws.com"
+          }
+        }
+      }
+    ]
+  })
+
+  tags = {
+    Name = "ff-ecs-ssm-access-${var.environment}"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "ssm_parameter_access" {
+  role       = aws_iam_role.ecs_task.name
+  policy_arn = aws_iam_policy.ssm_parameter_access.arn
+}
 
 # IAM Role for ECS Task
 resource "aws_iam_role" "ecs_task" {
@@ -244,7 +275,7 @@ resource "aws_ecs_task_definition" "app" {
   container_definitions = jsonencode([
     {
       name      = "app"
-      image     = "${aws_ecr_repository.app.repository_url}:latest"
+      image     = "856940208208.dkr.ecr.us-west-2.amazonaws.com/ff-ecs-app-poc:latest"
       essential = true
 
       portMappings = [{
@@ -297,15 +328,7 @@ resource "aws_ecs_task_definition" "app" {
 
       portMappings = [
         {
-          containerPort = 5032
-          protocol      = "tcp"
-        },
-        {
           containerPort = 5034
-          protocol      = "tcp"
-        },
-        {
-          containerPort = 5035
           protocol      = "tcp"
         }
       ]
@@ -316,36 +339,8 @@ resource "aws_ecs_task_definition" "app" {
           value = "true"
         },
         {
-          name  = "GREMLIN_TEAM_ID"
-          value = "438c58ec-03db-47ac-8c58-ec03db67ac42"
-        },
-        {
-          name  = "GREMLIN_TEAM_CERTIFICATE"
-          value = "-----BEGIN CERTIFICATE-----\nMIIB7TCCAZSgAwIBAgIBATAKBggqhkjOPQQDAjBxMSMwIQYDVQQDDBpHcmVtbGlu\nIENsaWVudCBDZXJ0aWZpY2F0ZTElMCMGA1UECwwcR3JlbWxpbiBTb2x1dGlvbnMg\nQXJjaGl0ZWN0czEjMCEGA1UECgwaRmlnQ2xvcHNFbnRlcnByaXNlcyAtIFNlYW4w\nHhcNMjUwMzMxMTgyOTE1WhcNMjYwMzMxMTgyOTE1WjBxMSMwIQYDVQQDDBpHcmVt\nbGluIENsaWVudCBDZXJ0aWZpY2F0ZTElMCMGA1UECwwcR3JlbWxpbiBTb2x1dGlv\nbnMgQXJjaGl0ZWN0czEjMCEGA1UECgwaRmlnQ2xvcHNFbnRlcnByaXNlcyAtIFNl\nYW4wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQTk7S9HRgXCQcTnhLlHeyJG+Jt\nIoDTnSd92Gz9vVsx5+Zh+Tl6Qni0ct6g84reuEzv9tYNws82onpvdyJd41KAox0w\nGzAJBgNVHRMEAjAAMA4GA1UdDwEB/wQEAwIHgDAKBggqhkjOPQQDAgNHADBEAiAi\niG3gU+gmihrNfIMVsdV41CxhgD0Bca9VP3qUbcKcSQIgIfAoUIYc/UXIVwrifz0m\nuPUaQ08zctqzMZlFCNsHJ6I=\n-----END CERTIFICATE-----"
-        },
-        {
-          name  = "GREMLIN_TEAM_PRIVATE_KEY"
-          value = "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIGs2Vo2eIIZXpdgju5lV9FyoHa7b6Wzf4gO1hfwCGkzBoAoGCCqGSM49\nAwEHoUQDQgAEE5O0vR0YFwkHE54S5R3siRvibSKA050nfdhs/b1bMefmYfk5ekJ4\ntHLeoPOK3rhM7/bWDcLPNqJ6b3ciXeNSgA==\n-----END EC PRIVATE KEY-----"
-        },
-        {
-          name  = "GREMLIN_DEPENDENCY_PROXY_ENABLED"
-          value = "true"
-        },
-        {
-          name  = "GREMLIN_DEPENDENCY_PROXY_PORT"
-          value = "localhost:5034"
-        },
-        {
-          name  = "GREMLIN_INGRESS_PROXY_ENABLED"
-          value = "true"
-        },
-        {
-          name  = "GREMLIN_INGRESS_PROXY_PORT"
-          value = ":5035"
-        },
-        {
-          name  = "GREMLIN_INGRESS_PROXIED_ENDPOINT"
-          value = "http://localhost:9080"
+          name  = "GREMLIN_CONFIG_ARN"
+          value = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/gremlin/failure-flags-config"
         },
         {
           name  = "GREMLIN_DEBUG"
@@ -396,10 +391,10 @@ resource "aws_lb" "main" {
   }
 }
 
-# Target Group (pointing to ingress proxy port 5035)
+# Target Group (pointing to app port 9080 - dependency-only mode)
 resource "aws_lb_target_group" "app" {
   name        = "ff-ecs-tg-${var.environment}"
-  port        = 5035
+  port        = 9080
   protocol    = "TCP"
   vpc_id      = aws_vpc.main.id
   target_type = "ip"
@@ -448,8 +443,8 @@ resource "aws_ecs_service" "app" {
 
   load_balancer {
     target_group_arn = aws_lb_target_group.app.arn
-    container_name   = "failure-flags-sidecar"
-    container_port   = 5035
+    container_name   = "app"
+    container_port   = 9080
   }
 
   depends_on = [aws_lb_listener.app]
