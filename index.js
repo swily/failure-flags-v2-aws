@@ -4,9 +4,15 @@ const {
   GetItemCommand,
 } = require("@aws-sdk/client-dynamodb");
 const { v4: uuidv4 } = require("uuid");
-//const gremlin = require(`@gremlin/failure-flags`);
+// const gremlin = require('@gremlin/failure-flags');
 
 const client = new DynamoDBClient({});
+
+// // Custom behavior: latency + data (no exception throwing)
+// const customBehavior = async (experiments, dataPrototype) => {
+//   await gremlin.effect.latency(experiments);
+//   return gremlin.effect.data(experiments, dataPrototype);
+// };
 
 exports.handler = async (event) => {
   // Track the time a successful request takes
@@ -33,6 +39,33 @@ exports.handler = async (event) => {
       requestInvalid = validateRequestFields(body, ["message"]);
       if (requestInvalid) return requestInvalid;
 
+      // Temporarily disabled to test if Extension initializes
+      // let response = {
+      //   statusCode: 200,
+      //   headers: {'Content-Type': 'application/json'},
+      //   body: {}
+      // };
+      
+      // response = await gremlin.invokeFailureFlag({
+      //   name: "custom-http-response",
+      //   labels: {
+      //     method: event.httpMethod,
+      //     path: event.path,
+      //     operation: "post-message"
+      //   },
+      //   dataPrototype: response,
+      //   behavior: customBehavior
+      // });
+
+      // if (response.statusCode !== 200) {
+      //   console.log("Failure flag triggered - returning custom response:", response);
+      //   return {
+      //     statusCode: response.statusCode,
+      //     headers: response.headers || {'Content-Type': 'application/json'},
+      //     body: typeof response.body === 'string' ? response.body : JSON.stringify(response.body)
+      //   };
+      // }
+
       const id = uuidv4();
       const putParams = {
         TableName: TABLE_NAME,
@@ -42,15 +75,6 @@ exports.handler = async (event) => {
         },
       };
 
-      // await gremlin.invokeFailureFlag({
-      //   // prefix with 'dependency' to create Gremlin dependencies: https://www.gremlin.com/docs/reliability-management-services#/adding-failure-flags-dependencies
-      //   // ^ No longer necessary with v2 as dependencies are automatically detected by the sidecar
-      //   name: "dynamodb-put-item-ff-v2",
-      //   labels: {
-      //     method: event.httpMethod,
-      //     path: event.path,
-      //   },
-      // });
       await client.send(new PutItemCommand(putParams));
       return {
         statusCode: 200,
@@ -63,13 +87,33 @@ exports.handler = async (event) => {
       };
     } else if (event.httpMethod === "GET") {
 
-      // await gremlin.invokeFailureFlag({
-      //   name: "dynamodb-get-item-ff-v2",
+      // Temporarily disabled
+      // let response = {
+      //   statusCode: 200,
+      //   headers: {'Content-Type': 'application/json'},
+      //   body: {}
+      // };
+      
+      // response = await gremlin.invokeFailureFlag({
+      //   name: "custom-http-response",
       //   labels: {
       //     method: event.httpMethod,
       //     path: event.path,
+      //     operation: "get-message"
       //   },
+      //   dataPrototype: response,
+      //   behavior: customBehavior
       // });
+
+      // if (response.statusCode !== 200) {
+      //   console.log("Failure flag triggered on GET - returning custom response:", response);
+      //   return {
+      //     statusCode: response.statusCode,
+      //     headers: response.headers || {'Content-Type': 'application/json'},
+      //     body: typeof response.body === 'string' ? response.body : JSON.stringify(response.body)
+      //   };
+      // }
+
       const id = event.queryStringParameters?.id;
 
       if (!id) {

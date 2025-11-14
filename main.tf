@@ -65,22 +65,22 @@ resource "aws_lambda_function" "ff_lambda_function" {
 
   environment {
     variables = {
-      # Setting due to error in Cloudwatch
-      AWS_LAMBDA_EXEC_WRAPPER = "/opt/bootstrap"
+      # SDK Mode - Extension enabled (for HTTP API) but NO proxy wrapper
       FAILURE_FLAGS_ENABLED  = "1"
-      GREMLIN_LAMBDA_ENABLED = "1"
-      GREMLIN_CONFIG_FILE    = "/var/task/config.yaml"
+      GREMLIN_LAMBDA_ENABLED = "1"  # Needed to start Extension's HTTP server on port 5032
+      GREMLIN_TEAM_ID        = "438c58ec-03db-47ac-8c58-ec03db67ac42"
+      GREMLIN_TEAM_CERTIFICATE = "-----BEGIN CERTIFICATE-----\\nMIIB7TCCAZSgAwIBAgIBATAKBggqhkjOPQQDAjBxMSMwIQYDVQQDDBpHcmVtbGlu\\nIENsaWVudCBDZXJ0aWZpY2F0ZTElMCMGA1UECwwcR3JlbWxpbiBTb2x1dGlvbnMg\\nQXJjaGl0ZWN0czEjMCEGA1UECgwaRmlnQ2xvcHNFbnRlcnByaXNlcyAtIFNlYW4w\\nHhcNMjUwMzMxMTgyOTE1WhcNMjYwMzMxMTgyOTE1WjBxMSMwIQYDVQQDDBpHcmVt\\nbGluIENsaWVudCBDZXJ0aWZpY2F0ZTElMCMGA1UECwwcR3JlbWxpbiBTb2x1dGlv\\nbnMgQXJjaGl0ZWN0czEjMCEGA1UECgwaRmlnQ2xvcHNFbnRlcnByaXNlcyAtIFNl\\nYW4wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQTk7S9HRgXCQcTnhLlHeyJG+Jt\\nIoDTnSd92Gz9vVsx5+Zh+Tl6Qni0ct6g84reuEzv9tYNws82onpvdyJd41KAox0w\\nGzAJBgNVHRMEAjAAMA4GA1UdDwEB/wQEAwIHgDAKBggqhkjOPQQDAgNHADBEAiAi\\niG3gU+gmihrNfIMVsdV41CxhgD0Bca9VP3qUbcKcSQIgIfAoUIYc/UXIVwrifz0m\\nuPUaQ08zctqzMZlFCNsHJ6I=\\n-----END CERTIFICATE-----"
+      GREMLIN_TEAM_PRIVATE_KEY = "-----BEGIN EC PRIVATE KEY-----\\nMHcCAQEEIGs2Vo2eIIZXpdgju5lV9FyoHa7b6Wzf4gO1hfwCGkzBoAoGCCqGSM49\\nAwEHoUQDQgAEE5O0vR0YFwkHE54S5R3siRvibSKA050nfdhs/b1bMefmYfk5ekJ4\\ntHLeoPOK3rhM7/bWDcLPNqJ6b3ciXeNSgA==\\n-----END EC PRIVATE KEY-----"
       TABLE_NAME          = aws_dynamodb_table.ff_table.name
-      # This will show debug information, all associated entries will be prefixed [gremlin-lambda]
+      # This will show debug information
       GREMLIN_DEBUG = "true"
     }
   }
 
-  # Add the gremlin sidecar lambda layer appropriate for your region. List is here:
-  # https://www.gremlin.com/docs/failure-flags-lambda#/adding-the-gremlin-lambda-extension-to-your-lambda-function
-  layers = [
-    "arn:aws:lambda:us-west-2:044815399860:layer:gremlin-lambda-v2-x86_64:4"
-  ]
+  # Temporarily removing layer to test if Lambda code works
+  # layers = [
+  #   "arn:aws:lambda:us-west-2:044815399860:layer:gremlin-lambda-v2-x86_64:4"
+  # ]
 }
 
 resource "aws_api_gateway_rest_api" "ff_rest_api_gateway" {

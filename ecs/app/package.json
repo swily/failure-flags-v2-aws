@@ -1,0 +1,17 @@
+{
+  "name": "failure-flags-ecs-proxy-demo",
+  "version": "1.0.0",
+  "description": "ECS demo app with Gremlin Failure Flags via proxy (no code changes)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "@aws-sdk/client-dynamodb": "^3.450.0",
+    "uuid": "^9.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

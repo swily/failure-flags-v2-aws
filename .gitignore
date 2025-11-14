@@ -44,4 +44,4 @@ terraform.rc
 *.swp
 
 # Ignore helper script cache file
-ffpoc-cache.json
+ffpoc-cache.jsonecs/app/node_modules/
